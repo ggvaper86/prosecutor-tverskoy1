@@ -11,7 +11,8 @@ const PASS = process.env.ADMIN_PASSWORD || 'Tverskoy2026';
 const SECRET = process.env.SESSION_SECRET || crypto.randomBytes(24).toString('hex');
 const DATA_PATH = process.env.DATA_PATH || path.join(__dirname, 'data.json');
 const raw = JSON.parse(fs.readFileSync(path.join(__dirname, 'seed.json'), 'utf8'));
-fs.mkdirSync(path.dirname(DATA_PATH), { recursive: true });
+let ACTIVE_DATA_PATH = DATA_PATH;
+try { fs.mkdirSync(path.dirname(ACTIVE_DATA_PATH), { recursive: true }); } catch { ACTIVE_DATA_PATH = path.join(__dirname, 'data.json'); }
 
 const DEFAULT_SITE = {
   brandName: 'ПРОКУРАТУРА', brandSubtitle: 'РОССИЯ ОНЛАЙН · ТВЕРСКОЙ',
@@ -70,14 +71,26 @@ const buildSeed = () => ({
 });
 
 function readStore() {
-  try { return JSON.parse(fs.readFileSync(DATA_PATH, 'utf8')); }
+  try { return JSON.parse(fs.readFileSync(ACTIVE_DATA_PATH, 'utf8')); }
   catch { return { settings: null, submissions: [] }; }
 }
 let store = readStore();
 function writeStore() {
-  const tmp = `${DATA_PATH}.tmp`;
-  fs.writeFileSync(tmp, JSON.stringify(store, null, 2), 'utf8');
-  fs.renameSync(tmp, DATA_PATH);
+  const payload = JSON.stringify(store, null, 2);
+  try {
+    fs.mkdirSync(path.dirname(ACTIVE_DATA_PATH), { recursive: true });
+    const tmp = `${ACTIVE_DATA_PATH}.tmp`;
+    fs.writeFileSync(tmp, payload, 'utf8');
+    fs.renameSync(tmp, ACTIVE_DATA_PATH);
+  } catch (error) {
+    const fallback = path.join(__dirname, 'data.json');
+    if (ACTIVE_DATA_PATH === fallback) throw error;
+    ACTIVE_DATA_PATH = fallback;
+    const tmp = `${fallback}.tmp`;
+    fs.writeFileSync(tmp, payload, 'utf8');
+    fs.renameSync(tmp, fallback);
+    console.warn(`DATA_PATH недоступен. Используется ${fallback}`);
+  }
 }
 function getCfg() {
   if (!store.settings) { store.settings = buildSeed(); writeStore(); }

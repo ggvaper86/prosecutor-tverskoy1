@@ -1,0 +1,11 @@
+{
+  "name": "Прокуратура — квалификационный отбор",
+  "short_name": "Прокуратура",
+  "description": "Портал тестирования кандидатов на сервере «Тверской».",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#07152b",
+  "theme_color": "#07152b",
+  "lang": "ru",
+  "icons": [{ "src": "/favicon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }]
+}

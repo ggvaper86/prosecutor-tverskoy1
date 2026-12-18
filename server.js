@@ -13,9 +13,54 @@ const DATA_PATH = process.env.DATA_PATH || path.join(__dirname, 'data.json');
 const raw = JSON.parse(fs.readFileSync(path.join(__dirname, 'seed.json'), 'utf8'));
 fs.mkdirSync(path.dirname(DATA_PATH), { recursive: true });
 
+const DEFAULT_SITE = {
+  brandName: 'ПРОКУРАТУРА', brandSubtitle: 'РОССИЯ ОНЛАЙН · ТВЕРСКОЙ',
+  statusButton: 'Проверить статус', adminButton: 'Администрация',
+  sidebarEyebrow: 'Квалификационная комиссия', sidebarTitle: 'Порядок\nи законность',
+  sidebarText: 'Портал отбора кандидатов на службу в прокуратуре игрового проекта.', sealYear: '1722',
+  historyTitle: 'Вехи истории', history: [
+    { year: '1722', text: 'Учреждение прокуратуры Петром I' },
+    { year: '1864', text: 'Судебная реформа и развитие надзора' },
+    { year: '1922', text: 'Создание советской прокуратуры' },
+    { year: '1995', text: 'Современная система органов' }
+  ],
+  powersTitle: 'В полномочия входит', powers: ['Надзор за соблюдением законов', 'Защита прав граждан', 'Государственное обвинение'],
+  heroEyebrow: 'Официальный портал · набор 2026', heroPrimary: 'Начать прохождение', heroSecondary: 'Регламент отбора',
+  heroTitle: 'Квалификационный отбор\nна службу в прокуратуре',
+  heroText: 'Портал предназначен для проверки теоретических знаний, знания полномочий прокурора, процессуальной грамотности, этики и способности применять законодательство на практике.',
+  heroNote: 'Заполнение всех этапов обязательно. Итоговый балл складывается из теории, развёрнутых ответов и ситуационных задач.',
+  stats: [{ value: '04', label: 'этапа отбора' }, { value: '230', label: 'максимум баллов' }, { value: '60', label: 'заданий в банке' }, { value: '40', label: 'минут на прохождение' }],
+  stagesTitle: 'Четыре этапа\nкандидатского пути', stagesEyebrow: 'Как проходит отбор',
+  stages: [
+    { number: '01', title: 'Личные данные', text: 'Анкета кандидата, игровой никнейм, опыт и подтверждение достоверности.' },
+    { number: '02', title: 'Тестирование', text: 'Теория и развёрнутые ответы по полномочиям, процессу и служебной этике.' },
+    { number: '03', title: 'Ситуации', text: 'Практические кейсы, где важны логика решения и правовая позиция.' },
+    { number: '04', title: 'Обращение', text: 'Мотивация и дополнительная информация для квалификационной комиссии.' }
+  ],
+  quoteText: 'Законность — это не формальность, а ежедневная ответственность перед людьми.', quoteCaption: 'Квалификационная комиссия · Тверской',
+  teamTitle: 'Состав комиссии', teamEyebrow: 'Квалификационная комиссия', teamText: 'Добавьте состав комиссии через административную панель.', team: [],
+  footerBrand: 'ПРОКУРАТУРА', footerSubtitle: 'Россия Онлайн · Тверской', footerText: 'Квалификационный портал отбора кандидатов', footerAuthor: 'Влад Казначейский', footerYear: '2026',
+  examEyebrow: 'Квалификационный отбор · 2026', timerLabel: 'ВРЕМЯ', stageLabels: ['Анкета', 'Тестирование', 'Ситуации', 'Обращение'], stageTitles: ['Личные данные кандидата', 'Теоретическая подготовка', 'Ситуационные задачи', 'Обращение в комиссию'], exitButton: 'Выйти из теста', backButton: 'Назад', nextButton: 'Продолжить', submitButton: 'Отправить обращение',
+  appealPrompt: 'Опишите мотивацию поступления на службу, опыт в проекте и иную информацию, которую комиссия должна учесть.',
+  personalTitle: 'Сведения о кандидате', personalIntro: 'Укажите данные так, как они отображаются в проекте «Россия Онлайн». Все поля анкеты обязательны для рассмотрения.',
+  theoryTitle: 'Теоретическая часть', theoryIntro: 'Выберите один вариант ответа. Правильность закрытых вопросов проверяется автоматически.',
+  openTitle: 'Развёрнутые ответы', openIntro: 'Ответьте своими словами. Эти задания проверяются комиссией вручную.',
+  situationTitle: 'Практические ситуации', situationIntro: 'Опишите последовательность действий прокурора, правовую оценку и основания решения. Ответы оцениваются по критериям, указанным в задании.',
+  appealTitle: 'Финальное обращение', successEyebrow: 'Заявка зарегистрирована', successTitle: 'Спасибо, кандидат', successHint: 'Сохраните регистрационный код. По нему можно проверить статус рассмотрения.',
+  statusEyebrow: 'Проверка заявки', statusTitle: 'Статус кандидата', statusHint: 'Введите код, полученный после отправки анкеты.', statusCodeLabel: 'Код заявки', statusSubmit: 'Проверить',
+  adminEyebrow: 'Закрытый раздел', adminTitle: 'Администрация', adminHint: 'Доступ к банку вопросов и реестру заявок.', adminSubmit: 'Войти'
+};
+
+function mergeDefaults(defaults, current) {
+  if (Array.isArray(defaults)) return Array.isArray(current) && current.length ? current : JSON.parse(JSON.stringify(defaults));
+  if (defaults && typeof defaults === 'object') return Object.fromEntries(Object.keys(defaults).map(key => [key, mergeDefaults(defaults[key], current?.[key])]));
+  return current ?? defaults;
+}
+
 const nid = () => crypto.randomBytes(6).toString('hex');
 const buildSeed = () => ({
   ...raw.meta,
+  site: JSON.parse(JSON.stringify(DEFAULT_SITE)),
   theory: raw.theory.map((t, i) => ({
     id: nid(), points: i < 12 ? 1 : i < 28 ? 2 : 3, text: t[0], basis: t[6],
     options: [1, 2, 3, 4].map(n => ({ id: nid(), text: t[n], correct: t[5] === n }))
@@ -36,6 +81,8 @@ function writeStore() {
 }
 function getCfg() {
   if (!store.settings) { store.settings = buildSeed(); writeStore(); }
+  const site = mergeDefaults(DEFAULT_SITE, store.settings.site);
+  if (JSON.stringify(site) !== JSON.stringify(store.settings.site)) { store.settings.site = site; writeStore(); }
   return store.settings;
 }
 function setCfg(config) { store.settings = config; writeStore(); }

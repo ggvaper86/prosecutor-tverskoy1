@@ -35,7 +35,44 @@ const app = (() => {
   function toast(message, error = false) { const node = $('toast'); node.textContent = message; node.className = `toast show${error ? ' error' : ''}`; setTimeout(() => node.className = 'toast', 2800); }
   function persist() { /* Заявки не сохраняются после выхода. Данные живут только в текущем прохождении. */ }
   function resetExam() { clearTimer(); Object.assign(state, { stage: 0, theoryPage: 0, personal: {}, answers: {}, openAns: {}, sits: {}, appeal: '', startedAt: null, submittedCode: null }); }
-  async function loadConfig() { try { const res = await fetch('/api/config'); if (!res.ok) throw new Error(); state.config = await res.json(); updateSite(state.config.site || {}); $('questionCount').textContent = String((state.config.theory?.length || 0) + (state.config.open?.length || 0) + (state.config.situations?.length || 0)); const site = state.config.site || {}; if ($('maxPoints')) $('maxPoints').textContent = String(sumPoints(state.config.theory || []) + sumPoints(state.config.open || []) + sumPoints(state.config.situations || [])); if ($('minutesCount')) $('minutesCount').textContent = String(state.config.minutes || 40); $('bootScreen')?.classList.add('hidden'); } catch { $('bootScreen')?.classList.add('error'); $('bootMessage').textContent = 'Не удалось загрузить портал. Обновите страницу.'; toast('Не удалось загрузить конфигурацию', true); } }
+  async function loadConfig() {
+    const bootMessage = $('bootMessage');
+    let lastError;
+    for (let attempt = 1; attempt <= 4; attempt++) {
+      try {
+        if (bootMessage) bootMessage.textContent = attempt === 1 ? 'Подготавливаем портал' : `Сервер просыпается · попытка ${attempt} из 4`;
+        const controller = new AbortController();
+        const timeout = setTimeout(() => controller.abort(), 25000);
+        const res = await fetch(`/api/config?reload=${Date.now()}`, { cache: 'no-store', signal: controller.signal });
+        clearTimeout(timeout);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const config = await res.json();
+        if (!config || !Array.isArray(config.theory)) throw new Error('invalid_config');
+        state.config = config;
+        updateSite(state.config.site || {});
+        $('questionCount').textContent = String((state.config.theory?.length || 0) + (state.config.open?.length || 0) + (state.config.situations?.length || 0));
+        if ($('maxPoints')) $('maxPoints').textContent = String(sumPoints(state.config.theory || []) + sumPoints(state.config.open || []) + sumPoints(state.config.situations || []));
+        if ($('minutesCount')) $('minutesCount').textContent = String(state.config.minutes || 40);
+        $('bootScreen')?.classList.add('hidden');
+        return;
+      } catch (error) {
+        lastError = error;
+        if (attempt < 4) await new Promise(resolve => setTimeout(resolve, 1200 * attempt));
+      }
+    }
+    console.error('Не удалось загрузить конфигурацию', lastError);
+    $('bootScreen')?.classList.add('error');
+    if (bootMessage) bootMessage.textContent = 'Сервер запускается дольше обычного. Нажмите для повтора.';
+    const boot = $('bootScreen');
+    if (boot && !boot.querySelector('.boot-retry')) {
+      const button = document.createElement('button');
+      button.className = 'boot-retry secondary-btn';
+      button.textContent = 'Повторить подключение';
+      button.addEventListener('click', () => { button.remove(); boot.classList.remove('error'); loadConfig(); });
+      boot.append(button);
+    }
+    toast('Сервер пока запускается. Попробуйте ещё раз.', true);
+  }
 
   function goHome() { if (state.startedAt && !state.submittedCode && !confirm('Выйти из прохождения? Введённые ответы будут удалены.')) return; resetExam(); $('homeView').classList.remove('hidden'); $('examView').classList.add('hidden'); $('nextBtn').style.display = ''; $('prevBtn').style.display = ''; window.scrollTo({ top: 0, behavior: 'smooth' }); }
   function startExam() { if (!state.config) return toast('Портал ещё загружается', true); resetExam(); state.startedAt = Date.now(); $('homeView').classList.add('hidden'); $('examView').classList.remove('hidden'); $('nextBtn').style.display = ''; $('prevBtn').style.display = ''; renderExam(); startTimer(); window.scrollTo({ top: 0, behavior: 'smooth' }); }

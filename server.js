@@ -71,8 +71,13 @@ const buildSeed = () => ({
 });
 
 function readStore() {
-  try { return JSON.parse(fs.readFileSync(ACTIVE_DATA_PATH, 'utf8')); }
-  catch { return { settings: null, submissions: [] }; }
+  try {
+    const value = JSON.parse(fs.readFileSync(ACTIVE_DATA_PATH, 'utf8'));
+    if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error('invalid_store');
+    return { settings: value.settings && typeof value.settings === 'object' ? value.settings : null, submissions: Array.isArray(value.submissions) ? value.submissions : [] };
+  } catch {
+    return { settings: null, submissions: [] };
+  }
 }
 let store = readStore();
 function writeStore() {
@@ -132,7 +137,11 @@ app.post('/api/login', (q, r) => {
 });
 app.post('/api/logout', (q, r) => { r.clearCookie('sid'); r.json({ ok: true }); });
 
-app.get('/api/config', (q, r) => r.json(pub(getCfg())));
+app.get('/health', (q, r) => r.json({ ok: true, service: 'prosecutor-exam' }));
+app.get('/api/config', (q, r) => {
+  try { return r.json(pub(getCfg())); }
+  catch (error) { console.error('CONFIG_ERROR', error); return r.status(503).json({ error: 'config_unavailable' }); }
+});
 app.get('/api/admin/config', admin, (q, r) => r.json(getCfg()));
 app.put('/api/admin/config', admin, (q, r) => { const c = q.body || {}; if (!Array.isArray(c.theory) || !Array.isArray(c.open) || !Array.isArray(c.situations)) return r.status(400).json({ error: 'invalid_config' }); setCfg(c); r.json({ ok: true }); });
 

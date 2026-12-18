@@ -12,7 +12,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Spectral:wght@500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/styles.css" />
+  <link rel="stylesheet" href="/styles.css?v=20261219-1" />
 </head>
 <body>
   <div id="bootScreen" class="boot-screen" role="status" aria-live="polite"><div class="boot-seal"><span></span></div><b>ПРОКУРАТУРА</b><small id="bootMessage">Подготавливаем портал</small><i></i></div>
@@ -59,6 +59,6 @@
   <div id="statusModal" class="modal hidden"><div class="modal-backdrop" onclick="app.closeStatus()"></div><div class="modal-card small"><button class="modal-close" onclick="app.closeStatus()">×</button><span id="statusEyebrow" class="eyebrow">Проверка заявки</span><h2 id="statusTitle">Статус кандидата</h2><p id="statusHint" class="muted">Введите код, полученный после отправки анкеты.</p><form onsubmit="app.checkStatus(event)"><label id="statusCodeLabel">Код заявки<input id="statusCode" placeholder="ТВР-2026-0001" required></label><button id="statusSubmit" class="primary-btn full" type="submit">Проверить <span>↗</span></button></form><div id="statusResult"></div></div></div>
   <div id="adminLogin" class="modal hidden"><div class="modal-backdrop"></div><div class="modal-card small"><button class="modal-close" onclick="app.closeAdminLogin()">×</button><span id="adminEyebrow" class="eyebrow">Закрытый раздел</span><h2 id="adminTitle">Администрация</h2><p id="adminHint" class="muted">Доступ к банку вопросов и реестру заявок.</p><form onsubmit="app.login(event)"><label>Пароль<input id="adminPassword" type="password" autocomplete="current-password" required></label><button id="adminSubmit" class="primary-btn full" type="submit">Войти <span>→</span></button></form><p id="loginError" class="form-error"></p></div></div>
   <div id="adminModal" class="modal hidden"><div class="modal-backdrop" onclick="app.closeAdmin()"></div><div class="admin-card"><div class="admin-head"><div><span class="eyebrow">Панель управления</span><h2>Кабинет комиссии</h2></div><div class="admin-head-actions"><button class="ghost-btn" onclick="app.logout()">Выйти</button><button class="modal-close" onclick="app.closeAdmin()">×</button></div></div><div class="admin-layout"><nav id="adminNav" class="admin-nav"></nav><section id="adminContent" class="admin-content"></section></div></div></div>
-  <script src="/app.js"></script>
+  <script src="/app.js?v=20261219-1"></script>
 </body>
 </html>

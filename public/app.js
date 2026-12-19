@@ -30,7 +30,26 @@ const app = (() => {
   function siteStringUpdate(type, index, value) { state.adminConfig.site[type][index] = value; }
   function addSiteItem(type) { const s = state.adminConfig.site; if (type === 'history') s.history.push({ year: '20—', text: 'Новый исторический этап' }); if (type === 'powers') s.powers.push('Новое полномочие'); if (type === 'stats') s.stats.push({ value: '00', label: 'Новый показатель' }); if (type === 'stages') s.stages.push({ number: String(s.stages.length + 1).padStart(2, '0'), title: 'Новый этап', text: 'Описание этапа' }); if (type === 'team') s.team.push({ name: 'Имя участника', role: 'Должность', text: 'Описание' }); renderAdmin(); }
   function removeSiteItem(type, index) { const s = state.adminConfig.site; if (s[type].length <= 1 && type !== 'team') return toast('Оставьте хотя бы один элемент', true); s[type].splice(index, 1); renderAdmin(); }
-  function scrollToRules() { $('rules')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+  let scrollFrame = 0;
+  function scrollToRules() {
+    const target = $('rules');
+    if (!target) return;
+    if (scrollFrame) cancelAnimationFrame(scrollFrame);
+    const start = window.scrollY;
+    const headerOffset = 92;
+    const destination = Math.max(0, target.getBoundingClientRect().top + start - headerOffset);
+    const distance = destination - start;
+    const duration = Math.min(1100, Math.max(650, Math.abs(distance) * 0.55));
+    const started = performance.now();
+    const ease = value => value < 0.5 ? 4 * value * value * value : 1 - Math.pow(-2 * value + 2, 3) / 2;
+    const step = now => {
+      const progress = Math.min(1, (now - started) / duration);
+      window.scrollTo(0, start + distance * ease(progress));
+      if (progress < 1) scrollFrame = requestAnimationFrame(step);
+      else scrollFrame = 0;
+    };
+    scrollFrame = requestAnimationFrame(step);
+  }
 
   function toast(message, error = false) { const node = $('toast'); node.textContent = message; node.className = `toast show${error ? ' error' : ''}`; setTimeout(() => node.className = 'toast', 2800); }
   function persist() { /* Заявки не сохраняются после выхода. Данные живут только в текущем прохождении. */ }

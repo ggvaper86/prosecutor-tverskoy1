@@ -40,7 +40,7 @@ const DEFAULT_SITE = {
   ],
   quoteText: 'Законность — это не формальность, а ежедневная ответственность перед людьми.', quoteCaption: 'Квалификационная комиссия · Тверской',
   teamTitle: 'Состав комиссии', teamEyebrow: 'Квалификационная комиссия', teamText: 'Добавьте состав комиссии через административную панель.', team: [],
-  footerBrand: 'ПРОКУРАТУРА', footerSubtitle: 'Россия Онлайн · Тверской', footerText: 'Квалификационный портал отбора кандидатов', footerAuthor: 'Влад Казначейский', footerYear: '2026',
+  footerBrand: 'ПРОКУРАТУРА', footerSubtitle: 'Россия Онлайн · Тверской', footerText: 'Квалификационный портал отбора кандидатов', footerAuthor: 'Автор сайта — Влад Казначейский', footerYear: '2026',
   examEyebrow: 'Квалификационный отбор · 2026', timerLabel: 'ВРЕМЯ', stageLabels: ['Анкета', 'Тестирование', 'Ситуации', 'Обращение'], stageTitles: ['Личные данные кандидата', 'Теоретическая подготовка', 'Ситуационные задачи', 'Обращение в комиссию'], exitButton: 'Выйти из теста', backButton: 'Назад', nextButton: 'Продолжить', submitButton: 'Отправить обращение',
   appealPrompt: 'Опишите мотивацию поступления на службу, опыт в проекте и иную информацию, которую комиссия должна учесть.',
   personalTitle: 'Сведения о кандидате', personalIntro: 'Укажите данные так, как они отображаются в проекте «Россия Онлайн». Все поля анкеты обязательны для рассмотрения.',
@@ -97,10 +97,76 @@ function writeStore() {
     console.warn(`DATA_PATH недоступен. Используется ${fallback}`);
   }
 }
+const PLACEHOLDER_REPAIRS = {
+  brandName: ['Название бренда'],
+  brandSubtitle: ['Подпись бренда'],
+  statusButton: ['Кнопка проверки статуса'],
+  adminButton: ['Кнопка администрации'],
+  sidebarEyebrow: ['Надпись комиссии'],
+  sidebarTitle: ['Заголовок боковой панели'],
+  sidebarText: ['Описание боковой панели'],
+  sealYear: ['Год на эмблеме'],
+  historyTitle: ['Заголовок истории'],
+  powersTitle: ['Заголовок полномочий'],
+  heroEyebrow: ['Надпись над заголовком'],
+  heroPrimary: ['Главная кнопка'],
+  heroSecondary: ['Вторая кнопка'],
+  heroTitle: ['Заголовок'],
+  heroText: ['Описание'],
+  heroNote: ['Информационная заметка'],
+  stagesTitle: ['Заголовок этапов'],
+  stagesEyebrow: ['Надпись этапов'],
+  quoteText: ['Цитата'],
+  quoteCaption: ['Подпись цитаты'],
+  teamTitle: ['Заголовок раздела'],
+  teamEyebrow: ['Надпись раздела'],
+  teamText: ['Описание раздела'],
+  footerBrand: ['Бренд в подвале'],
+  footerSubtitle: ['Подпись в подвале'],
+  footerText: ['Текст в подвале'],
+  footerAuthor: ['Автор'],
+  footerYear: ['Год'],
+  examEyebrow: ['Надпись экзамена'],
+  timerLabel: ['Подпись таймера'],
+  appealPrompt: ['Приглашение к обращению'],
+  personalTitle: ['Заголовок анкеты'],
+  personalIntro: ['Описание анкеты'],
+  theoryTitle: ['Заголовок теории'],
+  theoryIntro: ['Описание теории'],
+  openTitle: ['Заголовок развёрнутых ответов'],
+  openIntro: ['Описание развёрнутых ответов'],
+  situationTitle: ['Заголовок ситуаций'],
+  situationIntro: ['Описание ситуаций'],
+  appealTitle: ['Заголовок обращения'],
+  statusEyebrow: ['Надпись статуса'],
+  statusTitle: ['Заголовок статуса'],
+  statusHint: ['Описание статуса'],
+  statusCodeLabel: ['Подпись кода'],
+  statusSubmit: ['Кнопка статуса'],
+  adminEyebrow: ['Надпись входа'],
+  adminTitle: ['Заголовок входа'],
+  adminHint: ['Описание входа']
+};
+function repairPlaceholders(site) {
+  let changed = false;
+  for (const [key, values] of Object.entries(PLACEHOLDER_REPAIRS)) {
+    if (values.includes(site[key])) { site[key] = DEFAULT_SITE[key]; changed = true; }
+  }
+  if (site.history?.[0]?.text === 'Учреждение прокуратуры Петром') { site.history[0].text = DEFAULT_SITE.history[0].text; changed = true; }
+  if (site.stats?.[2]?.label === 'заданий в тесте') { site.stats[2].label = DEFAULT_SITE.stats[2].label; changed = true; }
+  if (Array.isArray(site.stageLabels)) {
+    DEFAULT_SITE.stageLabels.forEach((value, index) => { if (site.stageLabels[index] === `Название этапа ${index + 1}`) { site.stageLabels[index] = value; changed = true; } });
+  }
+  if (Array.isArray(site.stageTitles)) {
+    DEFAULT_SITE.stageTitles.forEach((value, index) => { if (site.stageTitles[index] === `Заголовок этапа ${index + 1}`) { site.stageTitles[index] = value; changed = true; } });
+  }
+  return changed;
+}
 function getCfg() {
   if (!store.settings) { store.settings = buildSeed(); writeStore(); }
   const site = mergeDefaults(DEFAULT_SITE, store.settings.site);
-  if (JSON.stringify(site) !== JSON.stringify(store.settings.site)) { store.settings.site = site; writeStore(); }
+  const repaired = repairPlaceholders(site);
+  if (repaired || JSON.stringify(site) !== JSON.stringify(store.settings.site)) { store.settings.site = site; writeStore(); }
   return store.settings;
 }
 function setCfg(config) { store.settings = config; writeStore(); }

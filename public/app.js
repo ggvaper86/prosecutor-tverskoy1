@@ -50,7 +50,7 @@ const app = (() => {
         if (!config || !Array.isArray(config.theory)) throw new Error('invalid_config');
         state.config = config;
         updateSite(state.config.site || {});
-        $('questionCount').textContent = String((state.config.theory?.length || 0) + (state.config.open?.length || 0) + (state.config.situations?.length || 0));
+        if ($('questionCount')) $('questionCount').textContent = String((state.config.theory?.length || 0) + (state.config.open?.length || 0) + (state.config.situations?.length || 0));
         if ($('maxPoints')) $('maxPoints').textContent = String(sumPoints(state.config.theory || []) + sumPoints(state.config.open || []) + sumPoints(state.config.situations || []));
         if ($('minutesCount')) $('minutesCount').textContent = String(state.config.minutes || 40);
         $('bootScreen')?.classList.add('hidden');

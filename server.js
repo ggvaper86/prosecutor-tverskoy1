@@ -30,7 +30,7 @@ const DEFAULT_SITE = {
   heroTitle: 'Квалификационный отбор\nна службу в прокуратуре',
   heroText: 'Портал предназначен для проверки теоретических знаний, знания полномочий прокурора, процессуальной грамотности, этики и способности применять законодательство на практике.',
   heroNote: 'Заполнение всех этапов обязательно. Итоговый балл складывается из теории, развёрнутых ответов и ситуационных задач.',
-  stats: [{ value: '04', label: 'этапа отбора' }, { value: '230', label: 'максимум баллов' }, { value: '60', label: 'заданий в банке' }, { value: '40', label: 'минут на прохождение' }],
+  stats: [{ value: '04', label: 'этапа отбора' }, { value: '230', label: 'максимум баллов' }, { value: '60', label: 'заданий теста' }, { value: '40', label: 'минут на прохождение' }],
   stagesTitle: 'Четыре этапа\nкандидатского пути', stagesEyebrow: 'Как проходит отбор',
   stages: [
     { number: '01', title: 'Личные данные', text: 'Анкета кандидата, игровой никнейм, опыт и подтверждение достоверности.' },
@@ -39,7 +39,7 @@ const DEFAULT_SITE = {
     { number: '04', title: 'Обращение', text: 'Мотивация и дополнительная информация для квалификационной комиссии.' }
   ],
   quoteText: 'Законность — это не формальность, а ежедневная ответственность перед людьми.', quoteCaption: 'Квалификационная комиссия · Тверской',
-  teamTitle: 'Состав комиссии', teamEyebrow: 'Квалификационная комиссия', teamText: 'Добавьте состав комиссии через административную панель.', team: [],
+  teamTitle: 'Состав прокуратуры', teamEyebrow: 'Прокуратура Тверского сервера', teamText: 'Сотрудники прокуратуры и их должности.', team: [],
   footerBrand: 'ПРОКУРАТУРА', footerSubtitle: 'Россия Онлайн · Тверской', footerText: 'Квалификационный портал отбора кандидатов', footerAuthor: 'Автор сайта — Влад Казначейский', footerYear: '2026',
   examEyebrow: 'Квалификационный отбор · 2026', timerLabel: 'ВРЕМЯ', stageLabels: ['Анкета', 'Тестирование', 'Ситуации', 'Обращение'], stageTitles: ['Личные данные кандидата', 'Теоретическая подготовка', 'Ситуационные задачи', 'Обращение в комиссию'], exitButton: 'Выйти из теста', backButton: 'Назад', nextButton: 'Продолжить', submitButton: 'Отправить обращение',
   appealPrompt: 'Опишите мотивацию поступления на службу, опыт в проекте и иную информацию, которую комиссия должна учесть.',
@@ -118,9 +118,9 @@ const PLACEHOLDER_REPAIRS = {
   stagesEyebrow: ['Надпись этапов'],
   quoteText: ['Цитата'],
   quoteCaption: ['Подпись цитаты'],
-  teamTitle: ['Заголовок раздела'],
-  teamEyebrow: ['Надпись раздела'],
-  teamText: ['Описание раздела'],
+  teamTitle: ['Заголовок раздела', 'Состав комиссии'],
+  teamEyebrow: ['Надпись раздела', 'Квалификационная комиссия'],
+  teamText: ['Описание раздела', 'Добавьте состав комиссии через административную панель.'],
   footerBrand: ['Бренд в подвале'],
   footerSubtitle: ['Подпись в подвале'],
   footerText: ['Текст в подвале'],
@@ -153,7 +153,7 @@ function repairPlaceholders(site) {
     if (values.includes(site[key])) { site[key] = DEFAULT_SITE[key]; changed = true; }
   }
   if (site.history?.[0]?.text === 'Учреждение прокуратуры Петром') { site.history[0].text = DEFAULT_SITE.history[0].text; changed = true; }
-  if (site.stats?.[2]?.label === 'заданий в тесте') { site.stats[2].label = DEFAULT_SITE.stats[2].label; changed = true; }
+  if (['заданий в тесте', 'заданий в банке'].includes(site.stats?.[2]?.label)) { site.stats[2].label = DEFAULT_SITE.stats[2].label; changed = true; }
   if (Array.isArray(site.stageLabels)) {
     DEFAULT_SITE.stageLabels.forEach((value, index) => { if (site.stageLabels[index] === `Название этапа ${index + 1}`) { site.stageLabels[index] = value; changed = true; } });
   }
@@ -209,7 +209,9 @@ app.get('/api/config', (q, r) => {
   catch (error) { console.error('CONFIG_ERROR', error); return r.status(503).json({ error: 'config_unavailable' }); }
 });
 app.get('/api/admin/config', admin, (q, r) => r.json(getCfg()));
-app.put('/api/admin/config', admin, (q, r) => { const c = q.body || {}; if (!Array.isArray(c.theory) || !Array.isArray(c.open) || !Array.isArray(c.situations)) return r.status(400).json({ error: 'invalid_config' }); setCfg(c); r.json({ ok: true }); });
+const saveAdminConfig = (q, r) => { const c = q.body || {}; if (!Array.isArray(c.theory) || !Array.isArray(c.open) || !Array.isArray(c.situations) || !c.site || typeof c.site !== 'object') return r.status(400).json({ error: 'invalid_config' }); setCfg(c); r.json({ ok: true }); };
+app.put('/api/admin/config', admin, saveAdminConfig);
+app.post('/api/admin/config/keepalive', admin, saveAdminConfig);
 
 app.post('/api/submit', (q, r) => {
   const b = q.body || {}; const c = getCfg();
